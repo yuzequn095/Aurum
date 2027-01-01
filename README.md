@@ -44,8 +44,55 @@ does not contain financial-domain state.
 
 ## Local development
 
-Requirements: Node.js 20, pnpm 9, and PostgreSQL 16 (or the repository's local
-development container setup).
+Requirements:
+
+- Node.js 20 or newer
+- pnpm 9
+- Docker Desktop with Docker Compose (provides PostgreSQL 16 and Redis 7)
+- Windows PowerShell if you want to use the `aurum` helper command
+
+The repository includes the local database services in
+[`infra/docker/docker-compose.yml`](infra/docker/docker-compose.yml). On
+Windows, run the one-time setup from the repository root:
+
+```powershell
+pnpm run setup
+```
+
+This creates `apps/api/.env` and `apps/web/.env.local` from the checked-in
+examples, installs the workspace dependencies, generates the Prisma Client,
+starts PostgreSQL and Redis, and applies the pending Prisma migrations. The
+same preparation can be done manually with `pnpm install --frozen-lockfile`,
+`pnpm --filter api exec prisma generate`, and
+`docker compose -f infra/docker/docker-compose.yml up -d`.
+
+### Start and stop the app
+
+To install the `aurum` PowerShell command into your PowerShell profile once:
+
+```powershell
+.\scripts\install-aurum-command.ps1
+```
+
+Open a new PowerShell window (or reload your profile), then use:
+
+```powershell
+aurum --start   # start Docker services, migrate, and launch web + API
+aurum --stop    # stop web + API listeners and Docker services
+aurum --help    # show all supported commands
+```
+
+If you do not want to install the profile command, invoke the script directly:
+
+```powershell
+.\scripts\aurum.ps1 --start
+.\scripts\aurum.ps1 --stop
+```
+
+For a development server without the Docker wrapper, use `pnpm dev:app` after
+the database is running. The web app is at `http://localhost:3000`, the API is
+at `http://localhost:3001`, and the API health check is
+`http://localhost:3001/v1/health`.
 
 ```bash
 pnpm install

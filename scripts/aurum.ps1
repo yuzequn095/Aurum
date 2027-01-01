@@ -47,18 +47,39 @@ function Show-Help {
   Write-Host '  aurum --help'
   Write-Host ''
   Write-Host 'Commands:'
-  Write-Host '  --start   Start Docker Postgres, then run pnpm dev:restart'
-  Write-Host '  --stop    Stop local web/api listeners and shut down Docker Postgres'
+  Write-Host '  --start   Start Docker PostgreSQL/Redis, then run pnpm dev:restart'
+  Write-Host '  --stop    Stop local web/api listeners and shut down Docker services'
   Write-Host '  --help    Show this help message'
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $command = if ($Args.Count -gt 0) { $Args[0] } else { '--help' }
 
+function Assert-Command {
+  param([string]$Name, [string]$InstallHint)
+
+  if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+    throw "$Name is required but was not found. $InstallHint"
+  }
+}
+
+function Ensure-ApiEnv {
+  $envPath = Join-Path $repoRoot 'apps\api\.env'
+  $examplePath = Join-Path $repoRoot 'apps\api\.env.example'
+
+  if (-not (Test-Path $envPath)) {
+    Copy-Item $examplePath $envPath
+    Write-Host "Created $envPath from the example configuration."
+  }
+}
+
 switch ($command) {
   '--start' {
     Push-Location $repoRoot
     try {
+      Assert-Command 'docker' 'Install and start Docker Desktop, then run `pnpm run setup`.'
+      Assert-Command 'pnpm' 'Install pnpm 9 and ensure it is available on PATH.'
+      Ensure-ApiEnv
       Write-Host 'Starting Docker services...'
       & docker compose -f infra/docker/docker-compose.yml up -d
 
@@ -71,6 +92,7 @@ switch ($command) {
   '--stop' {
     Push-Location $repoRoot
     try {
+      Assert-Command 'docker' 'Install and start Docker Desktop before stopping the local services.'
       Write-Host 'Stopping local web + api listeners...'
       Stop-PortListeners -Port 3000
       Stop-PortListeners -Port 3001
