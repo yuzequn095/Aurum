@@ -10,4 +10,6 @@ node_modules
 apps/*/.env
 apps/*/.env.local
 apps/*/.env.*.local
+!apps/api/.env.example
+!apps/web/.env.local.example
 
